@@ -1,0 +1,7 @@
+repo=https://github.com/SELISEdigitalplatforms/blocks-skills.git
+ref=main
+commit=77bd53a97726b62f6a776484d743b57ef7b89512
+skills=blocks-bootstrap blocks-captcha blocks-data-gateway-configuration blocks-data-gateway-crud blocks-data-storage blocks-frontend-local-https blocks-functions blocks-iam-access-control blocks-iam-account blocks-iam-mfa blocks-iam-organizations blocks-iam-sso-oidc-configuration blocks-iam-sso-oidc-implementation blocks-iam-users blocks-localization-configuration blocks-localization-implementation blocks-mail blocks-notification blocks-notifier blocks-proxy blocks-release-deployment blocks-secrets blocks-storage-configuration blocks-workflow 
+agents=claude-code codex gemini-cli github-copilot opencode 
+skill_fronts=.claude/skills 
+instruction_fronts=CLAUDE.md GEMINI.md 
