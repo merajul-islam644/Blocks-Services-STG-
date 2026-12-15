@@ -1,0 +1,7 @@
+.git/
+.playwright-mcp/
+blocks-services-web/node_modules/
+blocks-services-web/dist/
+blocks-services-web/.cert/
+blocks-services-web/.env
+blocks-services-web/.env.local
