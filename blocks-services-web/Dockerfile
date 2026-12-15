@@ -38,6 +38,11 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
+# The Blocks deploy pipeline runs pods non-root (its deploy note suggests
+# USER 1000). The base image runs as uid 101 by default; pin 1000 to match
+# the platform expectation -- the image supports arbitrary uids.
+USER 1000
+
 EXPOSE 8080
 
 # HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
