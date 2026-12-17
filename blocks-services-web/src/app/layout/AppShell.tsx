@@ -7,6 +7,7 @@ import { navItems } from "./navItems";
 import { ThemeToggle } from "./ThemeToggle";
 import { UserMenu } from "./UserMenu";
 import { BlocksLogo } from "../../shared/ui/BlocksLogo";
+import { ChatLauncher } from "../../features/chat/ChatLauncher";
 import { useLocalization } from "../../lib/i18n/LocalizationProvider";
 
 const COLLAPSED_KEY = "blocks-app:sidebar-collapsed";
@@ -216,6 +217,7 @@ export function AppShell() {
             <Outlet />
           </section>
         </main>
+        <ChatLauncher />
       </div>
     </div>
   );

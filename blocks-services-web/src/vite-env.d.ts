@@ -9,6 +9,7 @@ interface ImportMetaEnv {
   readonly VITE_BLOCKS_OIDC_URL: string;
   readonly VITE_BLOCKS_OIDC_SCOPE?: string;
   readonly VITE_BLOCKS_X_BLOCKS_KEY: string;
+  readonly VITE_BLOCKS_FN_API_URL?: string;
   readonly VITE_BLOCKS_ENV?: string;
 }
 

@@ -9,6 +9,7 @@ import { Alert } from "../../shared/ui/Alert";
 import { ActionButton } from "../../shared/ui/ActionButton";
 import { EmptyState } from "../../shared/ui/EmptyState";
 import { PageHeader } from "../../shared/ui/PageHeader";
+import { ResponsePane, flattenKv } from "../../shared/ui/ResponsePane";
 import { Skeleton } from "../../shared/ui/Skeleton";
 import { StatusPill } from "../../shared/ui/StatusPill";
 
@@ -49,6 +50,7 @@ function WorkflowCard({ entry }: { entry: LiveWorkflow }) {
   const { t } = useLocalization();
   const queryClient = useQueryClient();
   const [result, setResult] = useState<unknown>(null);
+  const [status, setStatus] = useState<string>("");
   const [busy, setBusy] = useState<"publish" | "run" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,12 +58,14 @@ function WorkflowCard({ entry }: { entry: LiveWorkflow }) {
     setError(null);
     setResult(null);
     setBusy("publish");
+    const startedAt = performance.now();
     try {
       const result = await blocksClient.http.request("/logic/v4/Workflow/PublishNewVersion", {
         method: "POST",
         body: { workflowId: entry.itemId, name: `${entry.name} v${Date.now() % 1000}` }
       });
       setResult(result);
+      setStatus(`200 OK · ${Math.round(performance.now() - startedAt)} ms`);
       await queryClient.invalidateQueries({ queryKey: ["logic", "workflows"] });
     } catch (err) {
       setError(describeLogicError(err, t));
@@ -74,18 +78,22 @@ function WorkflowCard({ entry }: { entry: LiveWorkflow }) {
     setError(null);
     setResult(null);
     setBusy("run");
+    const startedAt = performance.now();
     try {
       const result = await blocksClient.http.request("/logic/v4/Workflow/GetExecutions", {
         method: "GET",
         query: { workflowId: entry.itemId, pageNumber: 0, pageSize: 5 }
       });
       setResult(result);
+      setStatus(`200 OK · ${Math.round(performance.now() - startedAt)} ms`);
     } catch (err) {
       setError(describeLogicError(err, t));
     } finally {
       setBusy(null);
     }
   }
+
+  const rows = result !== null ? flattenKv(result) : [];
 
   return (
     <div className="panel">
@@ -117,7 +125,9 @@ function WorkflowCard({ entry }: { entry: LiveWorkflow }) {
       </div>
       {error ? <Alert tone="error">{error}</Alert> : null}
       {result !== null ? (
-        <pre className="mono" style={{ marginTop: 10, fontSize: 12, maxHeight: 220, overflow: "auto" }}>{JSON.stringify(result, null, 2)}</pre>
+        <div style={{ marginTop: 10 }}>
+          <ResponsePane status={status} rows={rows} raw={result} emptyHint="No executions recorded yet." />
+        </div>
       ) : null}
     </div>
   );

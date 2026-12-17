@@ -14,6 +14,8 @@ export interface BlocksConfig {
   devHost: string;
   devPort: number;
   calcFunctionId?: string;
+  /** Functions-only API base — empty = same-origin (proxied by vite dev / nginx). */
+  fnApiUrl: string;
 }
 
 function requireEnv(name: string, value: string | undefined): string {
@@ -33,6 +35,9 @@ export const blocksConfig: BlocksConfig = {
   devHost: import.meta.env.VITE_BLOCKS_DEV_HOST || "localhost",
   devPort: Number(import.meta.env.VITE_BLOCKS_DEV_PORT || 5173),
   calcFunctionId: import.meta.env.VITE_BLOCKS_CALC_FUNCTION_ID || undefined,
+  // Empty base = same-origin calls; vite dev + deployment nginx proxy /api/fn/*
+  // and /api/logic/functionapp/* to the OS host, so no CORS is involved.
+  fnApiUrl: import.meta.env.VITE_BLOCKS_FN_API_URL || "",
 };
 
 export function isLoginConfigured(): boolean {

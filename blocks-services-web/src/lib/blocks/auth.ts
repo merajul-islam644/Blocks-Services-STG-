@@ -140,3 +140,16 @@ export async function logoutAllDevices(): Promise<void> {
 export function decodeTokenClaims(token: string): Record<string, unknown> | null {
   return decodeJwtPayload(token);
 }
+
+// 401-reactive refresh — the client's onUnauthorized hook calls this when a
+// call comes back 401 despite a locally-valid-looking token. Shares the same
+// IAM session as the proactive path; safe to fire concurrently.
+export async function forceRefreshAccessToken(): Promise<string | undefined> {
+  try {
+    const refreshed = await blocksClient.auth.oidc.refreshToken();
+    const token = (refreshed as { access_token?: unknown } | null | undefined)?.access_token;
+    return typeof token === "string" ? token : undefined;
+  } catch {
+    return undefined;
+  }
+}

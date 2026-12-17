@@ -8,6 +8,7 @@ import { Alert } from "../../shared/ui/Alert";
 import { ActionButton } from "../../shared/ui/ActionButton";
 import { EmptyState } from "../../shared/ui/EmptyState";
 import { PageHeader } from "../../shared/ui/PageHeader";
+import { ResponsePane, type KvRow } from "../../shared/ui/ResponsePane";
 import { Skeleton } from "../../shared/ui/Skeleton";
 import { StatusPill } from "../../shared/ui/StatusPill";
 
@@ -49,7 +50,11 @@ export function SchedulesPage() {
       ) : schedules.length === 0 ? (
         <EmptyState icon={<CalendarDays size={28} />} title={t("schedules.emptyTitle")} description={t("schedules.emptyDesc")} />
       ) : (
-        schedules.map((entry) => <ScheduleCard key={entry.itemId} entry={entry} />)
+        <div className="fn-rows-list" style={{ marginBottom: 18 }}>
+          {schedules.map((entry) => (
+            <ScheduleCard key={entry.itemId} entry={entry} />
+          ))}
+        </div>
       )}
 
       <div className="panel">
@@ -63,6 +68,7 @@ export function SchedulesPage() {
 function ScheduleCard({ entry }: { entry: LiveSchedule }) {
   const { t } = useLocalization();
   const [preview, setPreview] = useState<string[] | null>(null);
+  const [status, setStatus] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const human = humanizeCron(entry.cron);
@@ -72,6 +78,7 @@ function ScheduleCard({ entry }: { entry: LiveSchedule }) {
     setError(null);
     setPreview(null);
     setBusy(true);
+    const startedAt = performance.now();
     try {
       const result = await blocksClient.http.request<{ data?: { occurrencesUtc?: string[] } }>(
         "/logic/v4/Scheduler/PreviewScheduleRuns",
@@ -81,6 +88,7 @@ function ScheduleCard({ entry }: { entry: LiveSchedule }) {
         }
       );
       setPreview(result?.data?.occurrencesUtc ?? []);
+      setStatus(`200 OK · ${Math.round(performance.now() - startedAt)} ms`);
     } catch (err) {
       setError(describeLogicError(err, t));
     } finally {
@@ -88,37 +96,47 @@ function ScheduleCard({ entry }: { entry: LiveSchedule }) {
     }
   }
 
+  const previewRows: KvRow[] = (preview ?? []).map((iso, index) => ({
+    label: `${t("schedules.runLabel", "Run")} ${index + 1}`,
+    value: new Date(iso).toLocaleString(),
+    block: false
+  }));
+
   return (
-    <div className="panel">
-      <div className="profile-heading" style={{ marginBottom: 8 }}>
-        <h3 style={{ margin: 0, fontSize: 18 }}>{entry.name}</h3>
-        <span className="chip">{t("schedules.schedulerBadge")}</span>
-        <StatusPill tone={entry.isActive === false ? "neutral" : "good"}>
-          {entry.isActive === false ? t("schedules.inactive") : t("schedules.active")}
-        </StatusPill>
-      </div>
-      {entry.description ? <p className="muted" style={{ margin: "4px 0 10px" }}>{entry.description}</p> : null}
-      <div className="chips" style={{ margin: "10px 0" }}>
-        {entry.cron ? <span className="chip"><Clock size={12} /> {human}{entry.cron !== human ? ` (${entry.cron})` : ""}{entry.timezone ? ` · ${entry.timezone}` : ""}</span> : null}
-        {entry.method ? <span className="chip mono">{entry.method} {t("schedules.endpoint")}</span> : null}
-      </div>
-      <div className="calc-actions">
-        <ActionButton onClick={previewRuns} disabled={busy || !entry.cron} icon={<Play size={16} />}>
-          {busy ? t("common.loading", "Loading…") : t("schedules.previewNext", "Preview next 3 runs")}
-        </ActionButton>
-      </div>
-      {error ? <Alert tone="error">{error}</Alert> : null}
-      {preview !== null ? (
-        preview.length > 0 ? (
-          <div className="chips" style={{ marginTop: 10 }}>
-            {preview.map((iso, index) => (
-              <span key={index} className="chip"><CalendarDays size={12} /> {new Date(iso).toLocaleString()}</span>
-            ))}
+    <div className="fn-row" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "var(--radius-sm)", padding: "14px 16px" }}>
+      <div className="fn-row-meta">
+        <div className="fn-card-head">
+          <span className="icon-tile"><CalendarDays size={18} /></span>
+          <div className="min-w-0">
+            <h2>{entry.name}</h2>
+            {entry.description ? <p className="fn-desc">{entry.description}</p> : null}
           </div>
-        ) : (
-          <p className="muted" style={{ marginTop: 8 }}>—</p>
-        )
-      ) : null}
+        </div>
+        <div className="chips">
+          <StatusPill tone={entry.isActive === false ? "neutral" : "good"}>
+            {entry.isActive === false ? t("schedules.inactive") : t("schedules.active")}
+          </StatusPill>
+          {entry.cron ? (
+            <span className="chip"><Clock size={12} /> {human}{entry.cron !== human ? ` (${entry.cron})` : ""}{entry.timezone ? ` · ${entry.timezone}` : ""}</span>
+          ) : null}
+          {entry.method ? <span className="chip mono">{entry.method} {t("schedules.endpoint")}</span> : null}
+        </div>
+        <div className="fn-card-actions">
+          <ActionButton onClick={previewRuns} disabled={busy || !entry.cron} icon={<Play size={16} />}>
+            {busy ? t("common.loading", "Loading…") : t("schedules.previewNext", "Preview next 3 runs")}
+          </ActionButton>
+        </div>
+        {error ? <Alert tone="error">{error}</Alert> : null}
+      </div>
+      <ResponsePane
+        status={status || "POST /api/fn/Scheduler/PreviewScheduleRuns"}
+        rows={previewRows}
+        emptyHint={
+          busy
+            ? t("common.loading", "Loading…")
+            : t("schedules.previewHint", "Preview next 3 runs — the scheduler computes the upcoming fire times for this cron and lists them here.")
+        }
+      />
     </div>
   );
 }

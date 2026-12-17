@@ -33,6 +33,13 @@ export default defineConfig(({ mode }) => {
       // The port is baked into the registered OIDC redirect URI — never let Vite drift.
       strictPort: true,
       allowedHosts: [devHost],
+      // Functions surface: the OS fn gateway does not CORS-allow this origin.
+      // Proxy same-origin in local dev; the deployment nginx mirrors these two
+      // locations (see nginx.conf).
+      proxy: {
+        "/api/fn": { target: "https://stg-os.blocksdevelopers.com", changeOrigin: true },
+        "/api/logic/functionapp": { target: "https://stg-os.blocksdevelopers.com", changeOrigin: true },
+      },
     },
   };
 });

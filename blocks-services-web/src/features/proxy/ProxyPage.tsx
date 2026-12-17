@@ -8,6 +8,7 @@ import { useProxiesLive } from "../logic/useLogic";
 import { Alert } from "../../shared/ui/Alert";
 import { ActionButton } from "../../shared/ui/ActionButton";
 import { PageHeader } from "../../shared/ui/PageHeader";
+import { ResponsePane, flattenKv } from "../../shared/ui/ResponsePane";
 import { Skeleton } from "../../shared/ui/Skeleton";
 import { StatusPill } from "../../shared/ui/StatusPill";
 
@@ -66,6 +67,7 @@ function ProxyCard({ proxy }: { proxy: LiveProxy }) {
   const { t } = useLocalization();
   const demo = DEMOS[proxy.slug];
   const [result, setResult] = useState<unknown>(null);
+  const [status, setStatus] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -74,6 +76,7 @@ function ProxyCard({ proxy }: { proxy: LiveProxy }) {
     setError(null);
     setResult(null);
     setBusy(true);
+    const startedAt = performance.now();
     try {
       const result = await blocksClient.logic.proxy.request(proxy.slug, {
         method: "GET",
@@ -81,12 +84,15 @@ function ProxyCard({ proxy }: { proxy: LiveProxy }) {
         query: demo.query
       });
       setResult(result);
+      setStatus(`200 OK · ${Math.round(performance.now() - startedAt)} ms`);
     } catch (err) {
       setError(describeProxyError(err, t));
     } finally {
       setBusy(false);
     }
   }
+
+  const rows = result !== null ? flattenKv(result) : [];
 
   return (
     <div className="panel">
@@ -110,7 +116,9 @@ function ProxyCard({ proxy }: { proxy: LiveProxy }) {
       ) : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
       {result !== null ? (
-        <pre className="mono" style={{ marginTop: 10, fontSize: 12, maxHeight: 260, overflow: "auto" }}>{JSON.stringify(result, null, 2)}</pre>
+        <div style={{ marginTop: 10 }}>
+          <ResponsePane status={status} rows={rows} raw={result} emptyHint="No response." />
+        </div>
       ) : null}
     </div>
   );
